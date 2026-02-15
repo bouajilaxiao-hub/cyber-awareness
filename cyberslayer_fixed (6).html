@@ -1,0 +1,2761 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>CyberSlayer - Tunisia Defense</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;500;700&family=IBM+Plex+Mono&family=Cairo:wght@400;700&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg: #0a0e1a; --panel: #151d2e; --border: #2a3f5f;
+  --accent: #00ffcc; --danger: #ff3366; --energy: #00d4ff;
+  --buff: #88ff44; --debuff: #ff4466; --text: #e8f0ff;
+  --gold: #ffd700; --purple: #cc66ff;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { 
+  background: var(--bg); 
+  color: var(--text); 
+  font-family: 'Rajdhani', sans-serif; 
+  min-height: 100vh;
+  overflow: hidden;
+  position: relative;
+}
+.cyber-grid { 
+  position: fixed; 
+  inset: 0; 
+  background: 
+    linear-gradient(90deg, rgba(0,255,204,0.02) 1px, transparent 1px), 
+    linear-gradient(0deg, rgba(0,255,204,0.02) 1px, transparent 1px); 
+  background-size: 80px 80px; 
+  animation: gridScroll 20s linear infinite; 
+  pointer-events: none; 
+  z-index: 0; 
+}
+@keyframes gridScroll { to { background-position: 80px 80px; } }
+
+/* Screen Management - Fixed overlapping */
+.screen { 
+  position: fixed; 
+  inset: 0; 
+  display: none; 
+  flex-direction: column; 
+  align-items: center; 
+  justify-content: center; 
+  z-index: 10; 
+  padding: 20px;
+  overflow-y: auto;
+  background: var(--bg);
+}
+.screen.active { 
+  display: flex; 
+}
+
+/* Title Screen */
+.title-container {
+  text-align: center;
+  max-width: 600px;
+  width: 100%;
+}
+.game-logo { 
+  font-family: 'Orbitron', sans-serif; 
+  font-size: clamp(48px, 10vw, 96px); 
+  font-weight: 900; 
+  letter-spacing: 8px; 
+  background: linear-gradient(135deg, var(--accent) 0%, var(--energy) 50%, var(--accent) 100%); 
+  -webkit-background-clip: text; 
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 16px; 
+  animation: logoGlow 3s ease-in-out infinite; 
+}
+@keyframes logoGlow { 
+  0%, 100% { filter: drop-shadow(0 0 20px rgba(0, 255, 204, 0.4)); } 
+  50% { filter: drop-shadow(0 0 40px rgba(0, 212, 255, 0.7)); } 
+}
+.game-subtitle {
+  font-size: 20px;
+  color: #7a8ba8;
+  margin-bottom: 30px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+}
+.name-input {
+  width: 100%;
+  max-width: 400px;
+  background: var(--panel);
+  border: 2px solid var(--border);
+  padding: 14px;
+  color: var(--accent);
+  font-size: 18px;
+  border-radius: 6px;
+  margin-bottom: 30px;
+  text-align: center;
+  outline: none;
+  transition: border-color 0.3s;
+}
+.name-input:focus {
+  border-color: var(--accent);
+}
+.btn-start { 
+  padding: 18px 60px; 
+  background: transparent; 
+  border: 3px solid var(--accent); 
+  color: var(--accent); 
+  font-family: 'Orbitron', sans-serif; 
+  font-size: clamp(16px, 2.5vw, 22px); 
+  font-weight: 700; 
+  letter-spacing: 4px; 
+  cursor: pointer; 
+  transition: all 0.4s; 
+  text-transform: uppercase; 
+  border-radius: 4px;
+  position: relative;
+  overflow: hidden;
+}
+.btn-start::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.4s;
+  z-index: -1;
+}
+.btn-start:hover { 
+  color: var(--bg);
+  box-shadow: 0 0 30px rgba(0, 255, 204, 0.5); 
+}
+.btn-start:hover::before {
+  transform: scaleX(1);
+}
+
+/* Map Screen */
+.map-container {
+  max-width: 900px;
+  width: 100%;
+  padding: 20px;
+}
+.map-header {
+  text-align: center;
+  margin-bottom: 30px;
+}
+.map-title {
+  font-family: 'Orbitron';
+  font-size: 36px;
+  color: var(--accent);
+  margin-bottom: 10px;
+}
+.map-subtitle {
+  font-size: 18px;
+  color: #7a8ba8;
+}
+.map-path { 
+  display: flex; 
+  flex-direction: column; 
+  gap: 30px; 
+}
+.path-layer { 
+  display: flex; 
+  gap: 20px; 
+  justify-content: center; 
+  flex-wrap: wrap; 
+}
+.path-node { 
+  background: var(--panel); 
+  border: 3px solid var(--border); 
+  border-radius: 12px; 
+  padding: 24px; 
+  min-width: 140px; 
+  cursor: pointer; 
+  transition: all 0.3s; 
+  display: flex; 
+  flex-direction: column; 
+  align-items: center; 
+  gap: 10px; 
+}
+.path-node:hover:not(.completed) { 
+  transform: translateY(-8px); 
+  border-color: var(--accent); 
+  box-shadow: 0 8px 30px rgba(0, 255, 204, 0.3); 
+}
+.path-node.completed { 
+  opacity: 0.4; 
+  cursor: not-allowed; 
+  pointer-events: none;
+}
+.node-icon { 
+  font-size: 48px; 
+  filter: drop-shadow(0 0 10px currentColor);
+}
+.node-label {
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+/* Combat Screen - Fixed grid layout */
+#screen-combat { 
+  display: none;
+  grid-template-rows: auto 1fr auto; 
+  height: 100vh; 
+  padding: 0;
+}
+#screen-combat.active {
+  display: grid;
+}
+.combat-header { 
+  background: var(--panel); 
+  border-bottom: 2px solid var(--border); 
+  padding: 12px 20px; 
+  display: flex; 
+  justify-content: space-between; 
+  align-items: center; 
+  flex-wrap: wrap; 
+  gap: 12px; 
+}
+.stat-group {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+.stat-item {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 15px;
+  font-weight: 600;
+}
+.combat-main { 
+  display: grid; 
+  grid-template-columns: 220px 1fr 220px; 
+  overflow: hidden;
+  background: var(--bg);
+}
+@media (max-width: 900px) {
+  .combat-main {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr auto;
+    overflow-y: auto;
+  }
+}
+.combat-panel { 
+  background: var(--panel); 
+  padding: 16px; 
+  overflow-y: auto; 
+  display: flex; 
+  flex-direction: column; 
+  gap: 12px; 
+}
+.panel-left { 
+  border-right: 2px solid var(--border); 
+}
+.panel-right { 
+  border-left: 2px solid var(--border); 
+}
+.combat-arena { 
+  padding: 16px; 
+  display: flex; 
+  flex-direction: column; 
+  align-items: center; 
+  gap: 12px; 
+  overflow-y: auto;
+  position: relative;
+}
+.entity-card { 
+  background: rgba(21, 29, 46, 0.8); 
+  border: 2px solid var(--border); 
+  border-radius: 8px; 
+  padding: 16px; 
+  width: 100%; 
+}
+.entity-label {
+  font-size: 11px;
+  color: #7a8ba8;
+  letter-spacing: 2px;
+  margin-bottom: 6px;
+  text-transform: uppercase;
+}
+.entity-name { 
+  font-family: 'Orbitron', sans-serif; 
+  font-size: 16px; 
+  font-weight: 700; 
+  margin-bottom: 10px; 
+}
+.entity-name.player { color: var(--accent); }
+.entity-name.enemy { color: var(--danger); }
+.entity-avatar { 
+  font-size: 64px; 
+  text-align: center; 
+  margin: 10px 0; 
+  filter: drop-shadow(0 0 15px currentColor);
+  transition: transform 0.3s;
+}
+.entity-avatar.attack-anim {
+  animation: attackBounce 0.5s ease;
+}
+.entity-avatar.hurt-anim {
+  animation: hurtShake 0.5s ease;
+}
+@keyframes attackBounce {
+  0%, 100% { transform: translateX(0); }
+  40% { transform: translateX(20px) scale(1.1); }
+  70% { transform: translateX(-5px); }
+}
+@keyframes hurtShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-8px); }
+  40% { transform: translateX(8px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+.hp-info {
+  font-size: 13px;
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+.hp-bar { 
+  width: 100%; 
+  height: 10px; 
+  background: rgba(255,255,255,0.05); 
+  border-radius: 5px; 
+  overflow: hidden; 
+  position: relative; 
+}
+.hp-fill { 
+  height: 100%; 
+  background: linear-gradient(90deg, var(--danger) 0%, #ff6699 100%); 
+  transition: width 0.5s; 
+  position: relative;
+}
+.hp-fill::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+  animation: shimmer 2s infinite;
+}
+@keyframes shimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+.shield-info {
+  font-size: 12px;
+  color: var(--energy);
+  margin-top: 6px;
+  font-weight: 600;
+}
+.intent-display {
+  margin-top: 12px;
+  padding: 8px;
+  background: rgba(255, 51, 102, 0.1);
+  border-radius: 6px;
+  border: 1px solid var(--danger);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+}
+.status-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.status-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: rgba(255,255,255,0.03);
+  border-radius: 6px;
+  font-size: 12px;
+}
+.status-item.buff {
+  border-left: 3px solid var(--buff);
+}
+.status-item.debuff {
+  border-left: 3px solid var(--debuff);
+}
+.status-icon {
+  font-size: 16px;
+}
+.status-text {
+  flex: 1;
+}
+.status-count {
+  font-weight: 700;
+  color: var(--accent);
+}
+.section-title {
+  font-family: 'Orbitron';
+  font-size: 13px;
+  letter-spacing: 2px;
+  margin-bottom: 8px;
+  color: #7a8ba8;
+  text-transform: uppercase;
+}
+.hand-container {
+  display: flex;
+  gap: 10px;
+  padding: 16px;
+  overflow-x: auto;
+  border-top: 2px solid var(--border);
+  background: var(--panel);
+  justify-content: center;
+  flex-wrap: wrap;
+  min-height: 140px;
+}
+.card {
+  background: linear-gradient(145deg, var(--panel) 0%, rgba(42, 63, 95, 0.4) 100%);
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  padding: 12px;
+  min-width: 140px;
+  max-width: 160px;
+  cursor: pointer;
+  transition: all 0.3s;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  position: relative;
+}
+.card:hover {
+  transform: translateY(-12px);
+  border-color: var(--accent);
+  box-shadow: 0 10px 30px rgba(0, 255, 204, 0.4);
+}
+.card.disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+.card-cost {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--energy);
+  color: var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 14px;
+  border: 2px solid rgba(255,255,255,0.2);
+}
+.card-name {
+  font-family: 'Orbitron';
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+.card-type {
+  font-size: 10px;
+  color: #7a8ba8;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 6px;
+}
+.card-desc {
+  font-size: 11px;
+  line-height: 1.4;
+  color: #c5d3e8;
+}
+.combat-log {
+  max-height: 200px;
+  overflow-y: auto;
+  font-size: 12px;
+  line-height: 1.6;
+  font-family: 'IBM Plex Mono', monospace;
+}
+.log-entry {
+  padding: 4px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+}
+.log-entry.damage { color: var(--danger); }
+.log-entry.heal { color: var(--buff); }
+.log-entry.info { color: var(--energy); }
+.question-box { 
+  width: 100%; 
+  max-width: 700px; 
+  background: linear-gradient(135deg, rgba(255, 51, 102, 0.1), rgba(204, 102, 255, 0.1));
+  border: 4px solid var(--danger); 
+  border-radius: 12px; 
+  padding: 24px; 
+  margin: 20px 0;
+  box-shadow: 0 8px 32px rgba(255, 51, 102, 0.3);
+  animation: questionPulse 2s ease-in-out infinite;
+}
+@keyframes questionPulse {
+  0%, 100% { box-shadow: 0 8px 32px rgba(255, 51, 102, 0.3); }
+  50% { box-shadow: 0 8px 40px rgba(255, 51, 102, 0.5); }
+}
+.threat-header {
+  margin-bottom: 16px;
+  font-size: 14px;
+  color: var(--danger);
+  font-weight: 700;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  text-align: center;
+  padding: 8px;
+  background: rgba(255, 51, 102, 0.1);
+  border-radius: 6px;
+}
+.question-text { 
+  font-size: 18px; 
+  line-height: 1.7; 
+  margin: 16px 0 20px;
+  text-align: center;
+  font-weight: 500;
+  color: var(--text);
+}
+.question-choices { 
+  display: flex; 
+  flex-direction: column; 
+  gap: 12px; 
+}
+.choice-btn { 
+  background: rgba(21,29,46,0.9); 
+  border: 2px solid var(--border); 
+  border-radius: 8px; 
+  padding: 16px 20px; 
+  cursor: pointer; 
+  transition: all 0.3s; 
+  font-size: 16px; 
+  text-align: left;
+  font-family: 'Rajdhani', sans-serif;
+  color: var(--text);
+  font-weight: 500;
+}
+.choice-btn:hover:not(:disabled) { 
+  border-color: var(--accent);
+  background: rgba(0,255,204,0.08);
+  transform: translateX(4px);
+}
+.choice-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.8;
+}
+.choice-btn.correct { 
+  border-color: var(--buff); 
+  background: rgba(136,255,68,0.15);
+  animation: correctPulse 0.6s ease;
+}
+@keyframes correctPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(136,255,68,0.4); }
+  50% { box-shadow: 0 0 0 12px rgba(136,255,68,0); }
+}
+.choice-btn.wrong { 
+  border-color: var(--danger); 
+  background: rgba(255,51,102,0.15);
+  animation: wrongShake 0.5s ease;
+}
+@keyframes wrongShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-8px); }
+  75% { transform: translateX(8px); }
+}
+.btn-end-turn {
+  width: 100%;
+  padding: 14px;
+  background: linear-gradient(135deg, var(--accent), var(--energy));
+  border: none;
+  color: var(--bg);
+  font-family: 'Orbitron';
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  cursor: pointer;
+  border-radius: 6px;
+  transition: all 0.3s;
+  text-transform: uppercase;
+}
+.btn-end-turn:hover {
+  transform: scale(1.05);
+  box-shadow: 0 8px 30px rgba(0, 255, 204, 0.5);
+}
+.btn-end-turn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Quiz Overlay - Separate Layer */
+.quiz-overlay {
+  position: fixed;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 150;
+  pointer-events: none;
+}
+.quiz-overlay.active {
+  display: flex;
+  pointer-events: all;
+}
+.quiz-overlay-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(10, 14, 26, 0.92);
+  backdrop-filter: blur(8px);
+}
+.quiz-overlay .question-box {
+  position: relative;
+  z-index: 151;
+  pointer-events: all;
+}
+
+/* Modals */
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 14, 26, 0.95);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  padding: 20px;
+}
+.modal.active {
+  display: flex;
+}
+.modal-box {
+  background: var(--panel);
+  border: 3px solid var(--border);
+  border-radius: 16px;
+  padding: 32px;
+  max-width: 600px;
+  width: 100%;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+.modal-title {
+  font-family: 'Orbitron';
+  font-size: 32px;
+  text-align: center;
+  margin-bottom: 24px;
+  color: var(--accent);
+}
+.modal-text {
+  text-align: center;
+  line-height: 1.6;
+  margin-bottom: 24px;
+  font-size: 16px;
+}
+.reward-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.reward-card {
+  background: rgba(42, 63, 95, 0.3);
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  padding: 16px;
+  cursor: pointer;
+  transition: all 0.3s;
+  text-align: center;
+}
+.reward-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-4px);
+  box-shadow: 0 8px 20px rgba(0, 255, 204, 0.3);
+}
+.reward-icon {
+  font-size: 48px;
+  margin-bottom: 12px;
+}
+.reward-name {
+  font-weight: 700;
+  margin-bottom: 6px;
+  color: var(--accent);
+}
+.reward-desc {
+  font-size: 13px;
+  color: #c5d3e8;
+}
+.btn-modal {
+  width: 100%;
+  padding: 14px;
+  background: transparent;
+  border: 2px solid var(--accent);
+  color: var(--accent);
+  font-family: 'Orbitron';
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  border-radius: 6px;
+  transition: all 0.3s;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+}
+.btn-modal:hover {
+  background: var(--accent);
+  color: var(--bg);
+}
+.rest-options {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.rest-option {
+  background: rgba(42, 63, 95, 0.3);
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  padding: 20px;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+.rest-option:hover {
+  border-color: var(--accent);
+  transform: translateX(8px);
+  box-shadow: 0 4px 20px rgba(0, 255, 204, 0.2);
+}
+.rest-option-title {
+  font-weight: 700;
+  font-size: 18px;
+  margin-bottom: 8px;
+  color: var(--accent);
+}
+.rest-option-desc {
+  font-size: 14px;
+  color: #c5d3e8;
+}
+.shop-grid {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.shop-item {
+  background: rgba(42, 63, 95, 0.3);
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+.shop-item:hover {
+  border-color: var(--gold);
+  transform: translateX(8px);
+}
+.shop-item-icon {
+  font-size: 40px;
+}
+.shop-item-info {
+  flex: 1;
+}
+.shop-item-name {
+  font-weight: 700;
+  margin-bottom: 4px;
+  color: var(--accent);
+}
+.shop-item-desc {
+  font-size: 13px;
+  color: #c5d3e8;
+}
+.shop-item-price {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--gold);
+}
+.banner {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(0);
+  background: linear-gradient(135deg, var(--accent), var(--energy));
+  color: var(--bg);
+  padding: 30px 60px;
+  border-radius: 12px;
+  font-family: 'Orbitron';
+  font-size: 48px;
+  font-weight: 900;
+  z-index: 200;
+  box-shadow: 0 0 60px rgba(0, 255, 204, 0.8);
+  animation: bannerPop 2s ease-out forwards;
+  pointer-events: none;
+}
+@keyframes bannerPop {
+  0% { transform: translate(-50%, -50%) scale(0); }
+  10% { transform: translate(-50%, -50%) scale(1.2); }
+  20% { transform: translate(-50%, -50%) scale(1); }
+  90% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(0.8); opacity: 0; }
+}
+
+/* Utility */
+.text-center { text-align: center; }
+.mb-1 { margin-bottom: 8px; }
+.mb-2 { margin-bottom: 16px; }
+</style>
+</head>
+<body>
+<div class="cyber-grid"></div>
+
+<!-- TITLE SCREEN -->
+<div id="screen-title" class="screen active">
+  <div class="title-container">
+    <h1 class="game-logo">CYBERSLAYER</h1>
+    <p class="game-subtitle">Tunisia Defense Protocol</p>
+    <input type="text" id="player-name-input" class="name-input" placeholder="Enter Agent Name" maxlength="20" value="Agent"/>
+    <button class="btn-start" onclick="startGame()">INITIALIZE SYSTEM</button>
+  </div>
+</div>
+
+<!-- MAP SCREEN -->
+<div id="screen-map" class="screen">
+  <div class="map-container">
+    <div class="map-header">
+      <h2 class="map-title" id="map-floor-title">FLOOR 1</h2>
+      <p class="map-subtitle">Choose your path</p>
+    </div>
+    <div id="map-path" class="map-path"></div>
+  </div>
+</div>
+
+<!-- COMBAT SCREEN -->
+<div id="screen-combat" class="screen">
+  <div class="combat-header">
+    <div class="stat-group">
+      <div class="stat-item">
+        <span style="color: var(--danger);">❤️</span>
+        <span id="combat-hp">100</span>/<span id="combat-maxhp">100</span>
+      </div>
+      <div class="stat-item">
+        <span style="color: var(--energy);">⚡</span>
+        <span id="combat-energy">3</span>/<span id="combat-maxenergy">3</span>
+      </div>
+    </div>
+    <div class="stat-item">
+      <span style="color: var(--gold);">💰</span>
+      <span id="combat-gold">0</span>
+    </div>
+    <div class="stat-item">
+      <span style="color: var(--purple);">🏢</span>
+      Floor <span id="combat-floor">1</span>
+    </div>
+  </div>
+  
+  <div class="combat-main">
+    <div class="combat-panel panel-left">
+      <div class="section-title">Player Status</div>
+      <div id="player-status" class="status-list"></div>
+      
+      <div class="section-title" style="margin-top: 16px;">Deck Info</div>
+      <div style="font-size: 12px; color: #c5d3e8;">
+        <div>Draw: <span id="deck-draw">0</span></div>
+        <div>Discard: <span id="deck-discard">0</span></div>
+      </div>
+    </div>
+    
+    <div class="combat-arena">
+      <div class="entity-card">
+        <div class="entity-label">Enemy</div>
+        <div class="entity-name enemy" id="enemy-name">Virus</div>
+        <div class="entity-avatar" id="enemy-avatar">🦠</div>
+        <div class="hp-info">
+          <span id="enemy-hp">50</span>/<span id="enemy-maxhp">50</span> HP
+        </div>
+        <div class="hp-bar">
+          <div class="hp-fill" id="enemy-hp-bar" style="width: 100%;"></div>
+        </div>
+        <div class="intent-display" id="enemy-intent">⚔️ Attack</div>
+      </div>
+      
+      <div class="entity-card">
+        <div class="entity-label">You</div>
+        <div class="entity-name player" id="player-name-display">Agent</div>
+        <div class="entity-avatar" id="player-avatar">🛡️</div>
+        <div class="hp-info">
+          <span id="player-hp">100</span>/<span id="player-maxhp">100</span> HP
+        </div>
+        <div class="hp-bar">
+          <div class="hp-fill" id="player-hp-bar" style="width: 100%; background: linear-gradient(90deg, var(--buff), #aaffbb);"></div>
+        </div>
+        <div class="shield-info" id="player-shield-display" style="display: none;">
+          🛡️ Shield: <span id="player-shield">0</span>
+        </div>
+      </div>
+    </div>
+    
+    <div class="combat-panel panel-right">
+      <div class="section-title">Combat Log</div>
+      <div id="combat-log" class="combat-log"></div>
+      <button class="btn-end-turn" onclick="endTurn()">END TURN</button>
+    </div>
+  </div>
+  
+  <div class="hand-container" id="hand-container"></div>
+</div>
+
+<!-- QUIZ OVERLAY (Separate Layer) -->
+<div id="quiz-overlay" class="quiz-overlay">
+  <div class="quiz-overlay-backdrop"></div>
+  <div class="question-box" id="question-box">
+    <div class="threat-header" id="threat-type">THREAT: LOADING</div>
+    <div class="question-text" id="question-text">Loading question...</div>
+    <div class="question-choices" id="question-choices"></div>
+  </div>
+</div>
+
+<!-- REWARD MODAL -->
+<div id="reward-modal" class="modal">
+  <div class="modal-box">
+    <h2 class="modal-title">⚡ CHOOSE REWARD</h2>
+    <div id="reward-cards" class="reward-grid"></div>
+    <button class="btn-modal" onclick="skipReward()">Skip</button>
+  </div>
+</div>
+
+<!-- SHOP MODAL -->
+<div id="shop-modal" class="modal">
+  <div class="modal-box">
+    <h2 class="modal-title">🏪 CYBER SHOP</h2>
+    <p class="modal-text">Gold: <span id="shop-gold" style="color: var(--gold); font-weight: 700;">0</span></p>
+    <div id="shop-items" class="shop-grid"></div>
+    <button class="btn-modal" onclick="hideModal('shop-modal'); showMap();">Leave Shop</button>
+  </div>
+</div>
+
+<!-- REST MODAL -->
+<div id="rest-modal" class="modal">
+  <div class="modal-box">
+    <h2 class="modal-title">🏕️ REST SITE</h2>
+    <p class="modal-text">HP: <span id="rest-hp-display" style="color: var(--buff); font-weight: 700;">100/100</span></p>
+    <div id="rest-options" class="rest-options"></div>
+  </div>
+</div>
+
+<!-- FLOOR COMPLETE MODAL -->
+<div id="floor-complete-modal" class="modal">
+  <div class="modal-box">
+    <h2 class="modal-title">🌟 FLOOR COMPLETE!</h2>
+    <p class="modal-text" id="floor-complete-message">Floor 1 cleared successfully!</p>
+    <div class="modal-text" style="margin-bottom: 30px;">
+      <div style="margin-bottom: 12px;">
+        <span style="color: var(--danger);">❤️</span> HP: <span id="floor-complete-hp" style="color: var(--buff); font-weight: 700;">100/100</span>
+      </div>
+      <div style="margin-bottom: 12px;">
+        <span style="color: var(--energy);">⚡</span> Max Energy: <span id="floor-complete-energy" style="color: var(--energy); font-weight: 700;">3</span>
+      </div>
+      <div>
+        <span style="color: var(--gold);">💰</span> Score: <span id="floor-complete-score" style="color: var(--gold); font-weight: 700;">0</span>
+      </div>
+    </div>
+    <button class="btn-modal" id="next-floor-btn" onclick="proceedToNextFloor()">NEXT FLOOR</button>
+  </div>
+</div>
+
+<!-- BOSS APPROACHING MODAL -->
+<div id="boss-modal" class="modal">
+  <div class="modal-box" style="border-color: var(--danger);">
+    <h2 class="modal-title" style="color: var(--danger);">💀 WARNING</h2>
+    <p class="modal-text" style="font-size: 20px; color: var(--danger); font-weight: 700;">THE HACKER HAS BEEN DETECTED</p>
+    <p class="modal-text">All three floors have been cleared. The source of the cyber attack has been located.</p>
+    <div class="modal-text" style="margin-bottom: 30px;">
+      <div style="margin-bottom: 12px;">
+        <span style="color: var(--danger);">❤️</span> Your HP: <span id="boss-ready-hp" style="color: var(--buff); font-weight: 700;">100/100</span>
+      </div>
+      <div style="margin-bottom: 12px;">
+        <span style="color: var(--energy);">⚡</span> Max Energy: <span id="boss-ready-energy" style="color: var(--energy); font-weight: 700;">3</span>
+      </div>
+      <div style="margin-bottom: 12px;">
+        <span style="color: var(--purple);">🃏</span> Deck Size: <span id="boss-ready-deck" style="color: var(--accent); font-weight: 700;">11</span>
+      </div>
+    </div>
+    <p class="modal-text" style="color: #7a8ba8; font-size: 14px; margin-bottom: 30px;">
+      Prepare for the ultimate challenge. This is your final stand.
+    </p>
+    <button class="btn-modal" style="border-color: var(--danger); color: var(--danger);" onclick="startBossFight()">ENGAGE THE HACKER</button>
+  </div>
+</div>
+
+<!-- GAME OVER MODAL -->
+<div id="gameover-modal" class="modal">
+  <div class="modal-box">
+    <h2 class="modal-title" id="gameover-title">💀 DEFEAT</h2>
+    <p class="modal-text" id="gameover-message">System compromised...</p>
+    <p class="modal-text">Final Score: <span id="final-score" style="color: var(--gold); font-weight: 700; font-size: 24px;">0</span></p>
+    <button class="btn-modal" onclick="location.reload()">Restart</button>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// GAME DATA
+// ============================================================
+const CARDS = {
+  strike: { 
+    name: 'Strike', 
+    type: 'Attack', 
+    cost: 1, 
+    desc: 'Deal 6 damage', 
+    effect: 'damage', 
+    value: 6 
+  },
+  defend: { 
+    name: 'Defend', 
+    type: 'Skill', 
+    cost: 1, 
+    desc: 'Gain 5 shield', 
+    effect: 'shield', 
+    value: 5 
+  },
+  firewall: { 
+    name: 'Firewall', 
+    type: 'Skill', 
+    cost: 2, 
+    desc: 'Gain 12 shield', 
+    effect: 'shield', 
+    value: 12 
+  },
+  exploit: { 
+    name: 'Exploit', 
+    type: 'Attack', 
+    cost: 2, 
+    desc: 'Deal 10 damage', 
+    effect: 'damage', 
+    value: 10 
+  },
+  patch: { 
+    name: 'Patch', 
+    type: 'Skill', 
+    cost: 1, 
+    desc: 'Heal 8 HP', 
+    effect: 'heal', 
+    value: 8 
+  },
+  backup: { 
+    name: 'Backup', 
+    type: 'Power', 
+    cost: 1, 
+    desc: 'Gain 2 Strength for 3 turns', 
+    effect: 'buff', 
+    value: 2 
+  },
+  counter: { 
+    name: 'Counter', 
+    type: 'Attack', 
+    cost: 2, 
+    desc: 'Deal 8 dmg + gain 8 shield', 
+    effect: 'counter', 
+    value: 8 
+  },
+  ddos: { 
+    name: 'DDoS', 
+    type: 'Attack', 
+    cost: 3, 
+    desc: 'Deal 18 damage', 
+    effect: 'damage', 
+    value: 18 
+  },
+  overclock: { 
+    name: 'Overclock', 
+    type: 'Power', 
+    cost: 2, 
+    desc: 'Gain 3 Strength for 2 turns', 
+    effect: 'buff', 
+    value: 3 
+  },
+  fortify: { 
+    name: 'Fortify', 
+    type: 'Skill', 
+    cost: 2, 
+    desc: 'Gain 3 Armor for 4 turns', 
+    effect: 'armor', 
+    value: 3 
+  },
+  virus_scan: { 
+    name: 'Virus Scan', 
+    type: 'Attack', 
+    cost: 1, 
+    desc: 'Deal 4 dmg + Weaken', 
+    effect: 'weaken', 
+    value: 4 
+  }
+};
+
+const ENEMIES = {
+  virus: { 
+    name: 'Data Virus', 
+    avatar: '🦠', 
+    hp: 45, 
+    attacks: [
+      { damage: 6, intent: '⚔️ Attack: 6' },
+      { damage: 8, intent: '⚔️ Attack: 8' }
+    ] 
+  },
+  worm: { 
+    name: 'Malware Worm', 
+    avatar: '🐛', 
+    hp: 38, 
+    attacks: [
+      { damage: 5, intent: '⚔️ Attack: 5' },
+      { damage: 5, intent: '⚔️ Attack: 5' },
+      { damage: 10, intent: '⚔️ Heavy: 10' }
+    ] 
+  },
+  trojan: { 
+    name: 'Trojan Horse', 
+    avatar: '🐴', 
+    hp: 52, 
+    attacks: [
+      { damage: 7, intent: '⚔️ Attack: 7' },
+      { damage: 0, debuff: 'exposed', intent: '🎯 Expose' },
+      { damage: 12, intent: '⚔️ Strike: 12' }
+    ] 
+  },
+  spyware: { 
+    name: 'Spyware', 
+    avatar: '🕵️', 
+    hp: 42, 
+    attacks: [
+      { damage: 5, intent: '⚔️ Attack: 5' },
+      { damage: 0, debuff: 'bankruptcy', intent: '💸 Energy Drain' },
+      { damage: 8, intent: '⚔️ Attack: 8' }
+    ] 
+  },
+  ransomware: { 
+    name: 'Ransomware', 
+    avatar: '🔒', 
+    hp: 65, 
+    attacks: [
+      { damage: 10, intent: '⚔️ Attack: 10' },
+      { damage: 0, debuff: 'burn', intent: '🔥 Burn' },
+      { damage: 14, intent: '⚔️ Heavy: 14' }
+    ] 
+  },
+  rootkit: { 
+    name: 'Rootkit', 
+    avatar: '👾', 
+    hp: 80, 
+    attacks: [
+      { damage: 12, intent: '⚔️ Attack: 12' },
+      { damage: 8, debuff: 'exposed', intent: '⚔️ 8 + Expose' },
+      { damage: 18, intent: '⚔️ Critical: 18' }
+    ] 
+  },
+  botnet: { 
+    name: 'Botnet Swarm', 
+    avatar: '🤖', 
+    hp: 95, 
+    attacks: [
+      { damage: 15, intent: '⚔️ Swarm: 15' },
+      { damage: 10, debuff: 'burn', intent: '⚔️ 10 + Burn' },
+      { damage: 0, debuff: 'bankruptcy', intent: '💸 Drain' },
+      { damage: 20, intent: '⚔️ Mega: 20' }
+    ] 
+  },
+  // FINAL BOSS
+  thehacker: {
+    name: 'THE HACKER',
+    avatar: '💀',
+    hp: 200,
+    attacks: [
+      { damage: 20, intent: '⚔️ DEVASTATE: 20' },
+      { damage: 15, debuff: 'exposed', intent: '⚔️ 15 + EXPOSE' },
+      { damage: 12, debuff: 'burn', intent: '⚔️ 12 + BURN' },
+      { damage: 10, debuff: 'bankruptcy', intent: '⚔️ 10 + DRAIN' },
+      { damage: 25, intent: '💥 ULTIMATE: 25' }
+    ]
+  }
+};
+
+const DEBUFFS = {
+  exposed: { 
+    icon: '🎯', 
+    name: 'Exposed', 
+    desc: 'Take 50% more damage', 
+    takeMult: 1.5 
+  },
+  burn: { 
+    icon: '🔥', 
+    name: 'Burn', 
+    desc: 'Take 5 damage per turn', 
+    damage: 5 
+  },
+  bankruptcy: { 
+    icon: '💸', 
+    name: 'Bankruptcy', 
+    desc: 'Lose 1 energy per turn', 
+    energyLoss: 1 
+  }
+};
+
+// Question Database
+const QUESTIONS = [
+  { 
+    threat: "PHISHING", 
+    text: "Email from 'support@tunisi4-post.tn' asks you to verify account. What do you do?", 
+    choices: [
+      "Click the link immediately",
+      "Check sender carefully & contact Tunisia Post directly",
+      "Reply with your account details",
+      "Forward to all contacts"
+    ], 
+    correct: 1, 
+    feedback_ok: "✅ Correct! Always verify sender (notice 'tunisi4' with '4' instead of 'a').", 
+    feedback_fail: "❌ Wrong! The address was 'tunisi4' with '4' not 'a'. Classic phishing!" 
+  },
+  { 
+    threat: "WEAK PASSWORD", 
+    text: "Which password is MOST secure for your banking app?", 
+    choices: [
+      "Tunisia2024!",
+      "password123",
+      "Q7$mK9@pL2&vN5*xR8",
+      "YourName123"
+    ], 
+    correct: 2, 
+    feedback_ok: "✅ Excellent! Mix of uppercase, lowercase, numbers & symbols with no personal info is strongest.", 
+    feedback_fail: "❌ Weak! Use a long password with mixed characters and no personal information." 
+  },
+  { 
+    threat: "SOCIAL MEDIA FRAUD", 
+    text: "Facebook post: 'You won 10,000 TND! Click to claim!' What should you do?", 
+    choices: [
+      "Click immediately before it expires",
+      "Share with friends so they win too",
+      "Ignore it - it's a scam",
+      "Send banking details to claim prize"
+    ], 
+    correct: 2, 
+    feedback_ok: "✅ Smart! Legitimate prizes don't come via random social media posts.", 
+    feedback_fail: "❌ That's a scam! Real companies don't give away money via random posts." 
+  },
+  { 
+    threat: "WHATSAPP SCAM", 
+    text: "Unknown WhatsApp number claims to be your bank, asks for PIN. What do you do?", 
+    choices: [
+      "Provide PIN since they know you're a customer",
+      "Block & report - banks NEVER ask for PINs",
+      "Ask them security questions first",
+      "Call the number back to verify"
+    ], 
+    correct: 1, 
+    feedback_ok: "✅ Perfect! No legitimate bank will EVER ask for your PIN via WhatsApp or any message.", 
+    feedback_fail: "❌ Never share your PIN! Banks will NEVER ask for it via message." 
+  },
+  { 
+    threat: "IDENTITY THEFT", 
+    text: "Someone calls needing your CIN number for a government survey. How to respond?", 
+    choices: [
+      "Provide it - government surveys are important",
+      "Ask for their badge number & verify through official government channels",
+      "Give partial information to test them",
+      "Ignore the call completely"
+    ], 
+    correct: 1, 
+    feedback_ok: "✅ Wise! Always verify government requests through official channels before sharing sensitive ID.", 
+    feedback_fail: "❌ Dangerous! Never give your CIN over phone without verifying through official channels." 
+  },
+  { 
+    threat: "PRIVACY BREACH", 
+    text: "Game app requests contacts, location, camera, and microphone just to play. What do you do?", 
+    choices: [
+      "Accept all permissions - you want to play",
+      "Deny unnecessary permissions or uninstall the app",
+      "Accept only camera and microphone",
+      "Check reviews first, then accept everything"
+    ], 
+    correct: 1, 
+    feedback_ok: "✅ Smart! A simple game doesn't need all those permissions. Protect your privacy.", 
+    feedback_fail: "❌ Too risky! Only grant permissions that are necessary for the app's core function." 
+  }
+];
+
+const SHOP_ITEMS = [
+  { id: 'hp_potion', name: 'HP Potion', icon: '❤️', desc: 'Restore 40 HP', cost: 50 },
+  { id: 'max_hp', name: 'Max HP Up', icon: '💪', desc: '+15 Max HP', cost: 75 },
+  { id: 'max_energy', name: 'Energy Cell', icon: '⚡', desc: '+1 Max Energy', cost: 100 },
+  { id: 'remove_card', name: 'Card Purge', icon: '🗑️', desc: 'Remove a card', cost: 60 }
+];
+
+// ============================================================
+// GAME STATE
+// ============================================================
+let state = {
+  playerName: 'Agent',
+  player: {
+    hp: 100,
+    maxHp: 100,
+    shield: 0,
+    gold: 0,
+    deck: [],
+    hand: [],
+    drawPile: [],
+    discard: [],
+    buffs: [],
+    debuffs: []
+  },
+  currentEnemy: null,
+  energy: 3,
+  maxEnergy: 3,
+  turn: 1,
+  floor: 1,
+  maxFloor: 3, // 3 regular floors, then boss
+  map: [],
+  phase: 'question',
+  answered: false,
+  isProcessing: false,
+  score: 0,
+  isBossFight: false,
+  usedQuestions: []
+};
+
+// ============================================================
+// UTILITY FUNCTIONS
+// ============================================================
+function safeUpdate(id, content) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = content;
+}
+
+function safeHtml(id, html) {
+  const el = document.getElementById(id);
+  if (el) el.innerHTML = html;
+}
+
+function showScreen(screenId) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const screen = document.getElementById(screenId);
+  if (screen) screen.classList.add('active');
+}
+
+function showModal(modalId) {
+  const modal = document.getElementById(modalId);
+  if (modal) modal.classList.add('active');
+}
+
+function hideModal(modalId) {
+  const modal = document.getElementById(modalId);
+  if (modal) modal.classList.remove('active');
+}
+
+function showBanner(text) {
+  const banner = document.createElement('div');
+  banner.className = 'banner';
+  banner.textContent = text;
+  document.body.appendChild(banner);
+  setTimeout(() => banner.remove(), 2000);
+}
+
+function log(message, type = 'info') {
+  const logEl = document.getElementById('combat-log');
+  if (!logEl) return;
+  
+  const entry = document.createElement('div');
+  entry.className = `log-entry ${type}`;
+  entry.textContent = `> ${message}`;
+  logEl.insertBefore(entry, logEl.firstChild);
+  
+  // Keep only last 20 entries
+  while (logEl.children.length > 20) {
+    logEl.removeChild(logEl.lastChild);
+  }
+}
+
+function animateAvatar(id, animClass) {
+  const avatar = document.getElementById(id);
+  if (!avatar) return;
+  
+  avatar.classList.add(animClass);
+  setTimeout(() => avatar.classList.remove(animClass), 500);
+}
+
+// ============================================================
+// GAME INITIALIZATION
+// ============================================================
+function startGame() {
+  try {
+    const nameInput = document.getElementById('player-name-input');
+    state.playerName = nameInput && nameInput.value.trim() ? nameInput.value.trim() : 'Agent';
+    
+    // Initialize deck
+    state.player.deck = [
+      'strike', 'strike', 'strike', 'strike', 'strike',
+      'defend', 'defend', 'defend', 'defend',
+      'firewall', 'patch'
+    ];
+    
+    // VALIDATION: Verify deck was created
+    if (!state.player.deck || state.player.deck.length === 0) {
+      throw new Error('Failed to initialize player deck');
+    }
+    
+    // Initialize player stats
+    state.player.hp = 100;
+    state.player.maxHp = 100;
+    state.player.gold = 0;
+    state.player.buffs = [];
+    state.player.debuffs = [];
+    state.player.hand = [];
+    state.player.drawPile = [];
+    state.player.discard = [];
+    
+    // Initialize game state
+    state.floor = 1;
+    state.score = 0;
+    state.isBossFight = false;
+    state.isProcessing = false;
+    state.usedQuestions = [];
+    
+    // VALIDATION: Verify player stats
+    if (state.player.hp <= 0 || state.player.maxHp <= 0) {
+      throw new Error('Invalid player HP initialization');
+    }
+    
+    // Generate map
+    generateMap();
+    
+    // VALIDATION: Verify map was generated
+    if (!state.map || !Array.isArray(state.map) || state.map.length === 0) {
+      throw new Error('Map generation failed');
+    }
+    
+    // VALIDATION: Verify first floor exists
+    if (!state.map[0] || state.map[0].length === 0) {
+      throw new Error('First floor not properly initialized');
+    }
+    
+    console.log('Game initialized successfully');
+    console.log(`Player: ${state.playerName}, HP: ${state.player.hp}, Deck: ${state.player.deck.length} cards`);
+    console.log(`Map: ${state.map.length} floors`);
+    
+    // Show map screen
+    showMap();
+    
+  } catch (error) {
+    console.error('Game initialization failed:', error);
+    alert('Failed to start game. Please refresh the page.');
+  }
+}
+
+function generateMap() {
+  // Initialize empty map array
+  state.map = [];
+  
+  try {
+    // Each of the 3 floors has exactly 2 combats and 2 rests
+    for (let floor = 0; floor < 3; floor++) {
+      const nodes = [
+        { type: 'combat', icon: '⚔️', label: 'Combat', completed: false },
+        { type: 'combat', icon: '⚔️', label: 'Combat', completed: false },
+        { type: 'rest', icon: '🏕️', label: 'Rest', completed: false },
+        { type: 'rest', icon: '🏕️', label: 'Rest', completed: false }
+      ];
+      
+      // VALIDATION: Verify all nodes are properly created
+      const validNodes = nodes.every(node => 
+        node && 
+        node.type && 
+        node.icon && 
+        node.label && 
+        node.hasOwnProperty('completed')
+      );
+      
+      if (!validNodes) {
+        console.error(`Failed to create valid nodes for floor ${floor + 1}`);
+        throw new Error('Invalid node creation');
+      }
+      
+      state.map.push(nodes);
+    }
+    
+    // VALIDATION: Verify map was created correctly
+    if (state.map.length !== 3) {
+      console.error(`Map should have 3 floors but has ${state.map.length}`);
+      throw new Error('Incorrect floor count');
+    }
+    
+    // VALIDATION: Verify each floor has 4 nodes
+    for (let i = 0; i < state.map.length; i++) {
+      if (!state.map[i] || state.map[i].length !== 4) {
+        console.error(`Floor ${i + 1} should have 4 nodes but has ${state.map[i]?.length || 0}`);
+        throw new Error('Incorrect node count');
+      }
+    }
+    
+    console.log('Map generated successfully with 3 floors, 4 nodes each');
+    
+  } catch (error) {
+    console.error('Map generation failed:', error);
+    // Create a minimal valid map as fallback
+    state.map = [
+      [
+        { type: 'combat', icon: '⚔️', label: 'Combat', completed: false },
+        { type: 'rest', icon: '🏕️', label: 'Rest', completed: false }
+      ]
+    ];
+    state.maxFloor = 1;
+    console.log('Created fallback map with 1 floor');
+  }
+}
+
+function showMap() {
+  // VALIDATION 1: Check if map exists
+  if (!state.map || !Array.isArray(state.map)) {
+    console.error('Map is not initialized or is invalid');
+    generateMap(); // Try to regenerate map
+    if (!state.map || !Array.isArray(state.map)) {
+      console.error('Failed to generate map');
+      return;
+    }
+  }
+  
+  // VALIDATION 2: Check if floor is valid
+  if (state.floor < 1 || state.floor > state.maxFloor) {
+    console.error(`Invalid floor number: ${state.floor}`);
+    state.floor = Math.max(1, Math.min(state.floor, state.maxFloor));
+  }
+  
+  // VALIDATION 3: Check if current floor exists in map
+  const floorIndex = state.floor - 1;
+  if (!state.map[floorIndex]) {
+    console.error(`Floor ${state.floor} (index ${floorIndex}) not found in map`);
+    // Try to regenerate if first floor is missing
+    if (floorIndex === 0) {
+      generateMap();
+      if (!state.map[floorIndex]) {
+        console.error('Failed to generate floor 1');
+        return;
+      }
+    } else {
+      return;
+    }
+  }
+  
+  // VALIDATION 4: Check if floor has nodes
+  const currentFloor = state.map[floorIndex];
+  if (!Array.isArray(currentFloor) || currentFloor.length === 0) {
+    console.error(`Floor ${state.floor} has no nodes or is invalid`);
+    return;
+  }
+  
+  // All validations passed - show map screen
+  showScreen('screen-map');
+  
+  safeUpdate('map-floor-title', `FLOOR ${state.floor}`);
+  
+  const pathEl = document.getElementById('map-path');
+  if (!pathEl) {
+    console.error('Map path element not found');
+    return;
+  }
+  
+  pathEl.innerHTML = '';
+  
+  const layer = document.createElement('div');
+  layer.className = 'path-layer';
+  
+  currentFloor.forEach((node, idx) => {
+    // VALIDATION 5: Verify node is valid
+    if (!node || typeof node !== 'object') {
+      console.error(`Invalid node at index ${idx} on floor ${state.floor}`);
+      return;
+    }
+    
+    const nodeEl = document.createElement('div');
+    nodeEl.className = 'path-node';
+    if (node.completed) nodeEl.classList.add('completed');
+    
+    nodeEl.innerHTML = `
+      <div class="node-icon">${node.icon || '❓'}</div>
+      <div class="node-label">${node.label || 'Unknown'}</div>
+    `;
+    
+    nodeEl.onclick = () => {
+      if (!node.completed && !state.isProcessing) {
+        node.completed = true;
+        handleNode(node.type);
+      }
+    };
+    
+    layer.appendChild(nodeEl);
+  });
+  
+  pathEl.appendChild(layer);
+  updateUI();
+}
+
+function handleNode(type) {
+  // VALIDATION 1: Check if already processing
+  if (state.isProcessing) {
+    console.log('Already processing a node');
+    return;
+  }
+  
+  // VALIDATION 2: Verify node type is valid
+  if (!type || typeof type !== 'string') {
+    console.error('Invalid node type:', type);
+    return;
+  }
+  
+  // VALIDATION 3: Check player is alive
+  if (state.player.hp <= 0) {
+    console.error('Player is dead, cannot handle node');
+    gameOver(false);
+    return;
+  }
+  
+  // Handle the node based on type
+  if (type === 'combat') {
+    startCombat();
+  } else if (type === 'rest') {
+    showRest();
+  } else {
+    console.error('Unknown node type:', type);
+    showMap(); // Return to map on unknown type
+  }
+}
+
+// ============================================================
+// UI UPDATE
+// ============================================================
+function updateUI() {
+  // Update player name
+  safeUpdate('player-name-display', state.playerName);
+  
+  // Update combat stats
+  safeUpdate('combat-hp', state.player.hp);
+  safeUpdate('combat-maxhp', state.player.maxHp);
+  safeUpdate('combat-energy', state.energy);
+  safeUpdate('combat-maxenergy', state.maxEnergy);
+  safeUpdate('combat-gold', state.player.gold);
+  safeUpdate('combat-floor', state.floor);
+  
+  safeUpdate('player-hp', state.player.hp);
+  safeUpdate('player-maxhp', state.player.maxHp);
+  
+  const hpPercent = (state.player.hp / state.player.maxHp) * 100;
+  const hpBar = document.getElementById('player-hp-bar');
+  if (hpBar) hpBar.style.width = `${hpPercent}%`;
+  
+  // Update shield
+  const shieldDisplay = document.getElementById('player-shield-display');
+  if (shieldDisplay) {
+    if (state.player.shield > 0) {
+      shieldDisplay.style.display = 'block';
+      safeUpdate('player-shield', state.player.shield);
+    } else {
+      shieldDisplay.style.display = 'none';
+    }
+  }
+  
+  // Update enemy
+  if (state.currentEnemy) {
+    safeUpdate('enemy-name', state.currentEnemy.name);
+    safeUpdate('enemy-hp', state.currentEnemy.currentHp);
+    safeUpdate('enemy-maxhp', state.currentEnemy.maxHp);
+    
+    const enemyHpPercent = (state.currentEnemy.currentHp / state.currentEnemy.maxHp) * 100;
+    const enemyHpBar = document.getElementById('enemy-hp-bar');
+    if (enemyHpBar) enemyHpBar.style.width = `${enemyHpPercent}%`;
+    
+    const avatarEl = document.getElementById('enemy-avatar');
+    if (avatarEl) avatarEl.textContent = state.currentEnemy.avatar;
+  }
+  
+  // Update player status
+  const statusEl = document.getElementById('player-status');
+  if (statusEl) {
+    statusEl.innerHTML = '';
+    
+    state.player.buffs.forEach(buff => {
+      const item = document.createElement('div');
+      item.className = 'status-item buff';
+      item.innerHTML = `
+        <span class="status-icon">${buff.icon}</span>
+        <span class="status-text">${buff.desc}</span>
+        <span class="status-count">${buff.stacks} (${buff.turns})</span>
+      `;
+      statusEl.appendChild(item);
+    });
+    
+    state.player.debuffs.forEach(debuff => {
+      const item = document.createElement('div');
+      item.className = 'status-item debuff';
+      item.innerHTML = `
+        <span class="status-icon">${debuff.icon}</span>
+        <span class="status-text">${debuff.desc}</span>
+        <span class="status-count">(${debuff.turns})</span>
+      `;
+      statusEl.appendChild(item);
+    });
+  }
+  
+  // Update deck info
+  safeUpdate('deck-draw', state.player.drawPile.length);
+  safeUpdate('deck-discard', state.player.discard.length);
+  
+  // Update hand
+  updateHand();
+}
+
+// ============================================================
+// COMBAT
+// ============================================================
+function startCombat() {
+  // VALIDATION 1: Check if already in combat or processing
+  if (state.isProcessing) {
+    console.log('Already processing, cannot start combat');
+    return;
+  }
+  
+  // VALIDATION 2: Check player is alive
+  if (state.player.hp <= 0) {
+    console.error('Player is dead, cannot start combat');
+    gameOver(false);
+    return;
+  }
+  
+  // VALIDATION 3: Verify deck exists and has cards
+  if (!state.player.deck || state.player.deck.length === 0) {
+    console.error('Player has no deck');
+    alert('Error: No cards in deck. Please restart the game.');
+    return;
+  }
+  
+  state.isProcessing = true;
+  
+  try {
+    showScreen('screen-combat');
+    
+    let enemyId;
+    
+    // Check if this is the boss fight (after completing all 3 floors)
+    if (state.isBossFight) {
+      enemyId = 'thehacker';
+    } else {
+      // Select enemy based on floor
+      if (state.floor === 1) {
+        enemyId = ['virus', 'worm'][Math.floor(Math.random() * 2)];
+      } else if (state.floor === 2) {
+        enemyId = ['trojan', 'spyware', 'ransomware'][Math.floor(Math.random() * 3)];
+      } else if (state.floor === 3) {
+        enemyId = ['rootkit', 'botnet'][Math.floor(Math.random() * 2)];
+      } else {
+        // Fallback for invalid floor
+        console.warn(`Invalid floor ${state.floor}, using default enemy`);
+        enemyId = 'virus';
+      }
+    }
+    
+    // VALIDATION 4: Verify enemy exists
+    const enemyTemplate = ENEMIES[enemyId];
+    if (!enemyTemplate) {
+      console.error(`Enemy ${enemyId} not found in ENEMIES`);
+      state.isProcessing = false;
+      showMap();
+      return;
+    }
+    
+    // VALIDATION 5: Verify enemy has required properties
+    if (!enemyTemplate.name || !enemyTemplate.hp || !enemyTemplate.attacks || !Array.isArray(enemyTemplate.attacks)) {
+      console.error(`Enemy ${enemyId} is missing required properties`);
+      state.isProcessing = false;
+      showMap();
+      return;
+    }
+    
+    state.currentEnemy = {
+      ...enemyTemplate,
+      currentHp: enemyTemplate.hp,
+      maxHp: enemyTemplate.hp,
+      attackIndex: 0
+    };
+    
+    // Reset combat state
+    state.turn = 1;
+    state.energy = state.maxEnergy;
+    state.player.shield = 0;
+    state.player.hand = [];
+    state.player.drawPile = [...state.player.deck];
+    state.player.discard = [];
+    state.phase = 'question';
+    state.answered = false;
+    
+    // Shuffle draw pile
+    shuffleArray(state.player.drawPile);
+    
+    // Draw initial hand (but don't show it yet during question phase)
+    drawCards(5);
+    
+    // VALIDATION 6: Verify enemy has at least one attack
+    if (state.currentEnemy.attacks.length === 0) {
+      console.error('Enemy has no attacks');
+      state.isProcessing = false;
+      showMap();
+      return;
+    }
+    
+    // Set initial enemy intent
+    const firstAttack = state.currentEnemy.attacks[0];
+    safeUpdate('enemy-intent', firstAttack.intent || '⚔️ Attack');
+    
+    if (state.isBossFight) {
+      log(`⚠️ FINAL BOSS: ${state.currentEnemy.name}!`, 'damage');
+    } else {
+      log(`Combat started: ${state.currentEnemy.name}`, 'info');
+    }
+    
+    updateUI();
+    
+    // Present the question after a short delay
+    setTimeout(() => {
+      presentQuestion();
+      state.isProcessing = false;
+    }, 600);
+    
+  } catch (error) {
+    console.error('Failed to start combat:', error);
+    state.isProcessing = false;
+    showMap();
+  }
+}
+
+function shuffleArray(array) {
+  for (let i = array.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [array[i], array[j]] = [array[j], array[i]];
+  }
+}
+
+function drawCards(count) {
+  for (let i = 0; i < count; i++) {
+    // If draw pile empty, shuffle discard into draw pile
+    if (state.player.drawPile.length === 0) {
+      if (state.player.discard.length === 0) break;
+      state.player.drawPile = [...state.player.discard];
+      state.player.discard = [];
+      shuffleArray(state.player.drawPile);
+      log('Reshuffled discard pile', 'info');
+    }
+    
+    const card = state.player.drawPile.pop();
+    if (card) state.player.hand.push(card);
+  }
+  updateHand();
+}
+
+function updateHand() {
+  const handEl = document.getElementById('hand-container');
+  if (!handEl) return;
+  
+  // Only show hand during cards phase
+  if (state.phase !== 'cards') {
+    handEl.innerHTML = '';
+    return;
+  }
+  
+  handEl.innerHTML = '';
+  
+  state.player.hand.forEach((cardId, index) => {
+    const card = CARDS[cardId];
+    if (!card) return;
+    
+    const cardEl = document.createElement('div');
+    cardEl.className = 'card';
+    
+    if (card.cost > state.energy) {
+      cardEl.classList.add('disabled');
+    }
+    
+    cardEl.innerHTML = `
+      <div class="card-cost">${card.cost}</div>
+      <div class="card-name">${card.name}</div>
+      <div class="card-type">${card.type}</div>
+      <div class="card-desc">${card.desc}</div>
+    `;
+    
+    cardEl.onclick = () => playCard(index);
+    handEl.appendChild(cardEl);
+  });
+}
+
+function playCard(handIndex) {
+  if (state.phase !== 'cards' || state.isProcessing) return;
+  
+  const cardId = state.player.hand[handIndex];
+  const card = CARDS[cardId];
+  
+  if (!card || card.cost > state.energy) return;
+  
+  state.isProcessing = true;
+  state.energy -= card.cost;
+  
+  // Remove from hand
+  state.player.hand.splice(handIndex, 1);
+  state.player.discard.push(cardId);
+  
+  // Execute card effect
+  executeCard(card);
+  
+  updateUI();
+  
+  setTimeout(() => {
+    checkCombatEnd();
+    state.isProcessing = false;
+  }, 400);
+}
+
+function executeCard(card) {
+  let value = card.value;
+  
+  // Apply strength buff to damage
+  if (card.effect === 'damage') {
+    const strength = state.player.buffs.find(b => b.id === 'strength');
+    if (strength) {
+      value += strength.stacks;
+    }
+  }
+  
+  switch (card.effect) {
+    case 'damage':
+      animateAvatar('player-avatar', 'attack-anim');
+      setTimeout(() => {
+        dealDamageToEnemy(value);
+        log(`${card.name}: ${value} damage`, 'damage');
+      }, 300);
+      break;
+      
+    case 'shield':
+      state.player.shield += value;
+      log(`${card.name}: +${value} shield`, 'heal');
+      break;
+      
+    case 'heal':
+      state.player.hp = Math.min(state.player.maxHp, state.player.hp + value);
+      log(`${card.name}: +${value} HP`, 'heal');
+      break;
+      
+    case 'buff':
+      addBuff('strength', value, 3);
+      log(`${card.name}: +${value} Strength`, 'heal');
+      break;
+      
+    case 'armor':
+      addBuff('armor', value, 4);
+      log(`${card.name}: +${value} Armor`, 'heal');
+      break;
+      
+    case 'counter':
+      animateAvatar('player-avatar', 'attack-anim');
+      state.player.shield += value;
+      setTimeout(() => {
+        dealDamageToEnemy(value);
+        log(`${card.name}: ${value} dmg + ${value} shield`, 'damage');
+      }, 300);
+      break;
+      
+    case 'weaken':
+      animateAvatar('player-avatar', 'attack-anim');
+      
+      // Add weaken debuff to enemy (reduces next attack by 25%)
+      if (state.currentEnemy) {
+        const nextAttackIdx = state.currentEnemy.attackIndex % state.currentEnemy.attacks.length;
+        const nextAttack = state.currentEnemy.attacks[nextAttackIdx];
+        nextAttack.damage = Math.floor(nextAttack.damage * 0.75);
+      }
+      
+      setTimeout(() => {
+        dealDamageToEnemy(value);
+        log(`${card.name}: ${value} dmg + Weakened enemy`, 'damage');
+      }, 300);
+      break;
+  }
+}
+
+function addBuff(buffId, stacks, turns) {
+  const existing = state.player.buffs.find(b => b.id === buffId);
+  
+  if (existing) {
+    existing.stacks += stacks;
+    existing.turns = Math.max(existing.turns, turns);
+  } else {
+    const buffIcon = buffId === 'strength' ? '💪' : '🛡️';
+    const buffDesc = buffId === 'strength' ? 'Extra damage' : 'Reduced damage taken';
+    
+    state.player.buffs.push({
+      id: buffId,
+      type: 'buff',
+      icon: buffIcon,
+      desc: buffDesc,
+      stacks,
+      turns
+    });
+  }
+}
+
+function addDebuff(debuffId, turns = 3) {
+  const debuffData = DEBUFFS[debuffId];
+  if (!debuffData) return;
+  
+  const existing = state.player.debuffs.find(d => d.id === debuffId);
+  
+  if (existing) {
+    existing.turns = Math.max(existing.turns, turns);
+  } else {
+    state.player.debuffs.push({
+      id: debuffId,
+      type: 'debuff',
+      icon: debuffData.icon,
+      name: debuffData.name,
+      desc: debuffData.desc,
+      turns,
+      ...debuffData
+    });
+  }
+}
+
+function dealDamageToEnemy(damage) {
+  if (!state.currentEnemy) return;
+  
+  state.currentEnemy.currentHp = Math.max(0, state.currentEnemy.currentHp - damage);
+  animateAvatar('enemy-avatar', 'hurt-anim');
+  updateUI();
+}
+
+function dealDamageToPlayer(damage) {
+  // Apply armor reduction
+  const armor = state.player.buffs.find(b => b.id === 'armor');
+  if (armor) {
+    damage = Math.max(1, damage - armor.stacks);
+  }
+  
+  // Apply exposed multiplier
+  const exposed = state.player.debuffs.find(d => d.id === 'exposed');
+  if (exposed) {
+    damage = Math.floor(damage * (exposed.takeMult || 1.5));
+  }
+  
+  // Shield absorbs damage first
+  const dmgToHealth = Math.max(0, damage - state.player.shield);
+  state.player.shield = Math.max(0, state.player.shield - damage);
+  state.player.hp = Math.max(0, state.player.hp - dmgToHealth);
+  
+  animateAvatar('player-avatar', 'hurt-anim');
+  updateUI();
+  
+  if (state.player.hp <= 0) {
+    setTimeout(() => gameOver(false), 600);
+  }
+}
+
+function checkCombatEnd() {
+  if (!state.currentEnemy) return;
+  
+  if (state.currentEnemy.currentHp <= 0) {
+    setTimeout(() => enemyDefeated(), 600);
+  }
+}
+
+function endTurn() {
+  // Can only end turn during card phase
+  if (state.phase !== 'cards' || state.isProcessing) return;
+  state.isProcessing = true;
+  
+  // Discard hand
+  state.player.discard.push(...state.player.hand);
+  state.player.hand = [];
+  
+  // Process debuff damage
+  processDebuffs();
+  
+  // Enemy turn
+  setTimeout(() => {
+    enemyAttack();
+    
+    setTimeout(() => {
+      // Reduce buff/debuff durations
+      state.player.buffs.forEach(b => b.turns--);
+      state.player.buffs = state.player.buffs.filter(b => b.turns > 0);
+      
+      state.player.debuffs.forEach(d => d.turns--);
+      state.player.debuffs = state.player.debuffs.filter(d => d.turns > 0);
+      
+      // Start new turn if still alive
+      if (state.player.hp > 0) {
+        state.turn++;
+        state.energy = state.maxEnergy;
+        
+        // Apply bankruptcy
+        const bankruptcy = state.player.debuffs.find(d => d.id === 'bankruptcy');
+        if (bankruptcy) {
+          state.energy = Math.max(0, state.energy - bankruptcy.energyLoss);
+        }
+        
+        drawCards(5);
+        log(`Turn ${state.turn}`, 'info');
+        state.phase = 'cards';
+        updateUI();
+      }
+      
+      state.isProcessing = false;
+    }, 800);
+  }, 400);
+}
+
+function processDebuffs() {
+  state.player.debuffs.forEach(debuff => {
+    if (debuff.damage) {
+      const dmg = debuff.damage;
+      dealDamageToPlayer(dmg);
+      log(`${debuff.icon} ${debuff.name}: -${dmg} HP`, 'damage');
+    }
+  });
+}
+
+function enemyAttack() {
+  if (!state.currentEnemy) return;
+  
+  const enemy = state.currentEnemy;
+  const attack = enemy.attacks[enemy.attackIndex % enemy.attacks.length];
+  
+  animateAvatar('enemy-avatar', 'attack-anim');
+  
+  setTimeout(() => {
+    if (attack.damage > 0) {
+      dealDamageToPlayer(attack.damage);
+      log(`${enemy.name}: ${attack.damage} damage`, 'damage');
+    }
+    
+    if (attack.debuff) {
+      addDebuff(attack.debuff, 3);
+      const debuffData = DEBUFFS[attack.debuff];
+      if (debuffData) {
+        log(`${enemy.name} applied ${debuffData.name}!`, 'damage');
+      }
+    }
+    
+    enemy.attackIndex++;
+    
+    // Update intent for next attack
+    const nextAttack = enemy.attacks[enemy.attackIndex % enemy.attacks.length];
+    safeUpdate('enemy-intent', nextAttack.intent);
+  }, 400);
+}
+
+function enemyDefeated() {
+  showBanner('🏆 VICTORY!');
+  log(`${state.currentEnemy.name} eliminated!`, 'heal');
+  state.score += state.isBossFight ? 500 : 100;
+  
+  // If this was the boss fight, player wins the game
+  if (state.isBossFight) {
+    setTimeout(() => gameOver(true), 1500);
+    return;
+  }
+  
+  // VALIDATION 1: Verify floor is valid
+  if (state.floor < 1 || state.floor > state.maxFloor) {
+    console.error(`Invalid floor number: ${state.floor}`);
+    setTimeout(() => gameOver(true), 1200);
+    return;
+  }
+  
+  // VALIDATION 2: Check if current floor exists in map
+  const floorIndex = state.floor - 1;
+  if (!state.map || !Array.isArray(state.map) || !state.map[floorIndex]) {
+    console.error(`Floor ${state.floor} (index ${floorIndex}) not found in map`);
+    setTimeout(() => gameOver(true), 1200);
+    return;
+  }
+  
+  const currentFloor = state.map[floorIndex];
+  
+  // VALIDATION 3: Verify current floor has nodes
+  if (!Array.isArray(currentFloor) || currentFloor.length === 0) {
+    console.error(`Floor ${state.floor} has no nodes`);
+    setTimeout(() => gameOver(true), 1200);
+    return;
+  }
+  
+  // Check if all nodes are completed
+  const allCompleted = currentFloor.every(node => node && node.completed === true);
+  
+  if (allCompleted) {
+    // Floor is complete - show floor complete screen
+    setTimeout(() => {
+      showFloorComplete();
+    }, 1200);
+  } else {
+    // Floor not complete yet, return to map
+    setTimeout(() => showMap(), 1200);
+  }
+}
+
+function showFloorComplete() {
+  // VALIDATION 1: Check if player is alive
+  if (state.player.hp <= 0) {
+    console.error('Player is dead, cannot show floor complete');
+    gameOver(false);
+    return;
+  }
+  
+  // VALIDATION 2: Verify floor bounds
+  if (state.floor < 1 || state.floor > state.maxFloor) {
+    console.error(`Invalid floor for completion: ${state.floor}`);
+    gameOver(true);
+    return;
+  }
+  
+  // Update floor complete modal
+  safeUpdate('floor-complete-message', `Floor ${state.floor} cleared successfully!`);
+  safeUpdate('floor-complete-hp', `${state.player.hp}/${state.player.maxHp}`);
+  safeUpdate('floor-complete-energy', state.maxEnergy);
+  safeUpdate('floor-complete-score', state.score);
+  
+  // Update button text based on what's next
+  const nextFloorBtn = document.getElementById('next-floor-btn');
+  if (nextFloorBtn) {
+    if (state.floor >= state.maxFloor) {
+      nextFloorBtn.textContent = 'FACE THE HACKER';
+    } else {
+      nextFloorBtn.textContent = `PROCEED TO FLOOR ${state.floor + 1}`;
+    }
+  }
+  
+  showModal('floor-complete-modal');
+}
+
+function proceedToNextFloor() {
+  // VALIDATION 1: Check if processing
+  if (state.isProcessing) {
+    console.log('Already processing, ignoring click');
+    return;
+  }
+  
+  state.isProcessing = true;
+  hideModal('floor-complete-modal');
+  
+  // VALIDATION 2: Verify current floor is valid
+  if (state.floor < 1 || state.floor > state.maxFloor) {
+    console.error(`Cannot proceed from invalid floor: ${state.floor}`);
+    state.isProcessing = false;
+    gameOver(true);
+    return;
+  }
+  
+  // VALIDATION 3: Check if current floor is actually complete
+  const floorIndex = state.floor - 1;
+  if (!state.map[floorIndex]) {
+    console.error(`Floor ${state.floor} not found when trying to proceed`);
+    state.isProcessing = false;
+    gameOver(true);
+    return;
+  }
+  
+  const currentFloor = state.map[floorIndex];
+  const allCompleted = currentFloor.every(node => node && node.completed === true);
+  
+  if (!allCompleted) {
+    console.error(`Floor ${state.floor} is not complete, cannot proceed`);
+    state.isProcessing = false;
+    showMap();
+    return;
+  }
+  
+  // Check if this was the last floor
+  if (state.floor >= state.maxFloor) {
+    // VALIDATION 4: All floors complete - prepare for boss
+    prepareBossFight();
+  } else {
+    // VALIDATION 5: Move to next floor
+    const nextFloor = state.floor + 1;
+    
+    // Verify next floor exists in map
+    if (!state.map[nextFloor - 1]) {
+      console.error(`Next floor ${nextFloor} not found in map`);
+      state.isProcessing = false;
+      gameOver(true);
+      return;
+    }
+    
+    // Verify next floor has nodes
+    const nextFloorNodes = state.map[nextFloor - 1];
+    if (!Array.isArray(nextFloorNodes) || nextFloorNodes.length === 0) {
+      console.error(`Next floor ${nextFloor} has no nodes`);
+      state.isProcessing = false;
+      gameOver(true);
+      return;
+    }
+    
+    // All validations passed - proceed to next floor
+    state.floor = nextFloor;
+    showBanner(`🌟 FLOOR ${state.floor}!`);
+    
+    setTimeout(() => {
+      state.isProcessing = false;
+      showMap();
+    }, 1500);
+  }
+}
+
+function prepareBossFight() {
+  // VALIDATION 1: Verify all 3 floors are complete
+  let allFloorsComplete = true;
+  for (let i = 0; i < state.maxFloor; i++) {
+    if (!state.map[i]) {
+      console.error(`Floor ${i + 1} missing when checking for boss`);
+      allFloorsComplete = false;
+      break;
+    }
+    const floorComplete = state.map[i].every(node => node && node.completed === true);
+    if (!floorComplete) {
+      console.error(`Floor ${i + 1} not complete when checking for boss`);
+      allFloorsComplete = false;
+      break;
+    }
+  }
+  
+  if (!allFloorsComplete) {
+    console.error('Not all floors complete, cannot start boss fight');
+    state.isProcessing = false;
+    showMap();
+    return;
+  }
+  
+  // VALIDATION 2: Check player is alive
+  if (state.player.hp <= 0) {
+    console.error('Player is dead, cannot fight boss');
+    state.isProcessing = false;
+    gameOver(false);
+    return;
+  }
+  
+  // VALIDATION 3: Verify boss enemy exists
+  if (!ENEMIES.thehacker) {
+    console.error('Boss enemy "thehacker" not found in ENEMIES');
+    state.isProcessing = false;
+    gameOver(true);
+    return;
+  }
+  
+  // Update boss preparation modal
+  safeUpdate('boss-ready-hp', `${state.player.hp}/${state.player.maxHp}`);
+  safeUpdate('boss-ready-energy', state.maxEnergy);
+  safeUpdate('boss-ready-deck', state.player.deck.length);
+  
+  state.isProcessing = false;
+  showModal('boss-modal');
+}
+
+function startBossFight() {
+  // VALIDATION 1: Check if processing
+  if (state.isProcessing) {
+    console.log('Already processing boss fight start');
+    return;
+  }
+  
+  state.isProcessing = true;
+  hideModal('boss-modal');
+  
+  // VALIDATION 2: Verify boss enemy exists
+  if (!ENEMIES.thehacker) {
+    console.error('Boss enemy not found');
+    state.isProcessing = false;
+    gameOver(true);
+    return;
+  }
+  
+  // VALIDATION 3: Check player is alive
+  if (state.player.hp <= 0) {
+    console.error('Player is dead');
+    state.isProcessing = false;
+    gameOver(false);
+    return;
+  }
+  
+  // Set boss fight flag
+  state.isBossFight = true;
+  
+  showBanner('💀 THE HACKER APPROACHES...');
+  
+  setTimeout(() => {
+    state.isProcessing = false;
+    startCombat();
+  }, 2000);
+}
+
+// ============================================================
+// QUESTION PHASE
+// ============================================================
+function presentQuestion() {
+  state.phase = 'question';
+  state.answered = false;
+  
+  // Get available questions
+  const available = QUESTIONS.filter((_, i) => !state.usedQuestions.includes(i));
+  const q = available.length > 0 ? 
+    available[Math.floor(Math.random() * available.length)] : 
+    QUESTIONS[Math.floor(Math.random() * QUESTIONS.length)];
+  
+  if (available.length > 0) {
+    state.usedQuestions.push(QUESTIONS.indexOf(q));
+  }
+  
+  // Display question
+  safeUpdate('threat-type', `THREAT: ${q.threat}`);
+  safeUpdate('question-text', q.text);
+  
+  const choicesEl = document.getElementById('question-choices');
+  if (!choicesEl) return;
+  
+  choicesEl.innerHTML = '';
+  
+  q.choices.forEach((choice, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'choice-btn';
+    btn.textContent = `${String.fromCharCode(65 + i)}. ${choice}`;
+    btn.onclick = () => answerQuestion(i, q);
+    choicesEl.appendChild(btn);
+  });
+  
+  // Show quiz overlay instead of inline question box
+  const quizOverlay = document.getElementById('quiz-overlay');
+  if (quizOverlay) {
+    quizOverlay.classList.add('active');
+  }
+}
+
+function answerQuestion(choiceIndex, q) {
+  if (state.answered || state.isProcessing) return;
+  state.answered = true;
+  state.isProcessing = true;
+  
+  const correct = choiceIndex === q.correct;
+  
+  // Update button states
+  const buttons = document.querySelectorAll('.choice-btn');
+  buttons.forEach((btn, i) => {
+    btn.disabled = true;
+    if (i === q.correct) btn.classList.add('correct');
+    else if (i === choiceIndex && !correct) btn.classList.add('wrong');
+  });
+  
+  if (correct) {
+    state.score += 50;
+    log(q.feedback_ok, 'heal');
+    
+    animateAvatar('player-avatar', 'attack-anim');
+    
+    setTimeout(() => {
+      dealDamageToEnemy(15);
+      
+      setTimeout(() => {
+        // Check if enemy is defeated
+        if (state.currentEnemy && state.currentEnemy.currentHp <= 0) {
+          // Enemy defeated - this will handle everything
+          checkCombatEnd();
+          state.isProcessing = false;
+        } else {
+          // Enemy still alive - offer reward
+          offerReward();
+          state.isProcessing = false;
+        }
+      }, 1000);
+    }, 300);
+  } else {
+    log(q.feedback_fail, 'damage');
+    
+    setTimeout(() => {
+      dealDamageToPlayer(10);
+      
+      setTimeout(() => {
+        // Check if player is still alive
+        if (state.player.hp > 0) {
+          enterCardPhase();
+        }
+        // If player is dead, gameOver will be called by dealDamageToPlayer
+        state.isProcessing = false;
+      }, 1500);
+    }, 500);
+  }
+  
+  updateUI();
+}
+
+function offerReward() {
+  // Hide quiz overlay first
+  const quizOverlay = document.getElementById('quiz-overlay');
+  if (quizOverlay) {
+    quizOverlay.classList.remove('active');
+  }
+  
+  const rareCards = Object.keys(CARDS).filter(k => !['strike', 'defend'].includes(k));
+  const offered = [];
+  
+  for (let i = 0; i < 3 && rareCards.length > 0; i++) {
+    const idx = Math.floor(Math.random() * rareCards.length);
+    offered.push(rareCards[idx]);
+    rareCards.splice(idx, 1);
+  }
+  
+  const grid = document.getElementById('reward-cards');
+  if (!grid) return;
+  
+  grid.innerHTML = '';
+  
+  offered.forEach(cardId => {
+    const card = CARDS[cardId];
+    if (!card) return;
+    
+    const cardEl = document.createElement('div');
+    cardEl.className = 'reward-card';
+    cardEl.innerHTML = `
+      <div class="reward-icon">🎴</div>
+      <div class="reward-name">${card.name}</div>
+      <div class="reward-desc">${card.desc}</div>
+    `;
+    cardEl.onclick = () => {
+      state.player.deck.push(cardId);
+      log(`Added ${card.name} to deck!`, 'heal');
+      hideModal('reward-modal');
+      enterCardPhase();
+    };
+    grid.appendChild(cardEl);
+  });
+  
+  showModal('reward-modal');
+}
+
+function skipReward() {
+  hideModal('reward-modal');
+  
+  // Ensure quiz overlay is hidden
+  const quizOverlay = document.getElementById('quiz-overlay');
+  if (quizOverlay) {
+    quizOverlay.classList.remove('active');
+  }
+  
+  enterCardPhase();
+}
+
+function enterCardPhase() {
+  state.phase = 'cards';
+  
+  // Hide quiz overlay - ensure it's always hidden
+  const quizOverlay = document.getElementById('quiz-overlay');
+  if (quizOverlay) {
+    quizOverlay.classList.remove('active');
+  }
+  
+  // Also ensure question buttons are reset
+  const buttons = document.querySelectorAll('.choice-btn');
+  buttons.forEach(btn => {
+    btn.disabled = false;
+    btn.classList.remove('correct', 'wrong');
+  });
+  
+  updateUI();
+}
+
+// ============================================================
+// REST SITE
+// ============================================================
+function showRest() {
+  safeUpdate('rest-hp-display', `${state.player.hp}/${state.player.maxHp}`);
+  
+  const optionsEl = document.getElementById('rest-options');
+  if (!optionsEl) return;
+  
+  optionsEl.innerHTML = '';
+  
+  // Heal option
+  const healOpt = document.createElement('div');
+  healOpt.className = 'rest-option';
+  healOpt.innerHTML = `
+    <div class="rest-option-title">⚕️ HEAL</div>
+    <div class="rest-option-desc">Restore 30 HP and remove 1 debuff</div>
+  `;
+  healOpt.onclick = () => {
+    if (state.isProcessing) return;
+    state.isProcessing = true;
+    
+    state.player.hp = Math.min(state.player.maxHp, state.player.hp + 30);
+    if (state.player.debuffs.length > 0) {
+      state.player.debuffs.pop();
+    }
+    hideModal('rest-modal');
+    log("Rested: +30 HP, removed debuff", 'heal');
+    updateUI();
+    showMap();
+    
+    state.isProcessing = false;
+  };
+  optionsEl.appendChild(healOpt);
+  
+  // Upgrade option
+  const upgradeOpt = document.createElement('div');
+  upgradeOpt.className = 'rest-option';
+  upgradeOpt.innerHTML = `
+    <div class="rest-option-title">⚡ UPGRADE</div>
+    <div class="rest-option-desc">Add a powerful card to your deck</div>
+  `;
+  upgradeOpt.onclick = () => {
+    if (state.isProcessing) return;
+    state.isProcessing = true;
+    
+    const powerfulCards = ['exploit', 'backup', 'counter', 'ddos', 'overclock', 'fortify'];
+    const newCard = powerfulCards[Math.floor(Math.random() * powerfulCards.length)];
+    state.player.deck.push(newCard);
+    hideModal('rest-modal');
+    log(`Added ${CARDS[newCard].name} to deck!`, 'heal');
+    showMap();
+    
+    state.isProcessing = false;
+  };
+  optionsEl.appendChild(upgradeOpt);
+  
+  // Remove card option
+  const removeOpt = document.createElement('div');
+  removeOpt.className = 'rest-option';
+  removeOpt.innerHTML = `
+    <div class="rest-option-title">🗑️ PURGE</div>
+    <div class="rest-option-desc">Remove a basic card from your deck</div>
+  `;
+  removeOpt.onclick = () => {
+    if (state.isProcessing) return;
+    state.isProcessing = true;
+    
+    // Remove a random basic card
+    const basicCards = state.player.deck.filter(c => c === 'strike' || c === 'defend');
+    if (basicCards.length > 0) {
+      const toRemove = basicCards[0];
+      const idx = state.player.deck.indexOf(toRemove);
+      if (idx !== -1) {
+        state.player.deck.splice(idx, 1);
+        log(`Removed ${CARDS[toRemove].name} from deck`, 'info');
+      }
+    }
+    hideModal('rest-modal');
+    showMap();
+    
+    state.isProcessing = false;
+  };
+  optionsEl.appendChild(removeOpt);
+  
+  showModal('rest-modal');
+}
+
+// ============================================================
+// SHOP
+// ============================================================
+function showShop() {
+  safeUpdate('shop-gold', state.player.gold);
+  
+  const itemsEl = document.getElementById('shop-items');
+  if (!itemsEl) return;
+  
+  itemsEl.innerHTML = '';
+  
+  SHOP_ITEMS.forEach(item => {
+    const itemEl = document.createElement('div');
+    itemEl.className = 'shop-item';
+    
+    if (state.player.gold < item.cost) {
+      itemEl.style.opacity = '0.5';
+      itemEl.style.cursor = 'not-allowed';
+    }
+    
+    itemEl.innerHTML = `
+      <div class="shop-item-icon">${item.icon}</div>
+      <div class="shop-item-info">
+        <div class="shop-item-name">${item.name}</div>
+        <div class="shop-item-desc">${item.desc}</div>
+      </div>
+      <div class="shop-item-price">${item.cost}G</div>
+    `;
+    
+    itemEl.onclick = () => buyItem(item);
+    itemsEl.appendChild(itemEl);
+  });
+  
+  showModal('shop-modal');
+}
+
+function buyItem(item) {
+  if (state.player.gold < item.cost || state.isProcessing) return;
+  
+  state.isProcessing = true;
+  state.player.gold -= item.cost;
+  
+  switch (item.id) {
+    case 'hp_potion':
+      state.player.hp = Math.min(state.player.maxHp, state.player.hp + 40);
+      log('Bought HP Potion: +40 HP', 'heal');
+      break;
+    case 'max_hp':
+      state.player.maxHp += 15;
+      state.player.hp += 15;
+      log('Bought Max HP Up: +15 Max HP', 'heal');
+      break;
+    case 'max_energy':
+      state.maxEnergy++;
+      log('Bought Energy Cell: +1 Max Energy', 'heal');
+      break;
+    case 'remove_card':
+      const basicCards = state.player.deck.filter(c => c === 'strike' || c === 'defend');
+      if (basicCards.length > 0) {
+        const toRemove = basicCards[0];
+        const idx = state.player.deck.indexOf(toRemove);
+        if (idx !== -1) {
+          state.player.deck.splice(idx, 1);
+          log(`Removed ${CARDS[toRemove].name} from deck`, 'info');
+        }
+      }
+      break;
+  }
+  
+  updateUI();
+  showShop();
+  
+  state.isProcessing = false;
+}
+
+// ============================================================
+// GAME OVER
+// ============================================================
+function gameOver(victory) {
+  safeUpdate('gameover-title', victory ? '🏆 VICTORY!' : '💀 DEFEAT');
+  safeUpdate('gameover-message', victory ? 
+    'Tunisia is secure! The cyber threats have been neutralized.' : 
+    'System compromised. The cyber attack was successful...'
+  );
+  safeUpdate('final-score', state.score);
+  
+  const endgameBox = document.getElementById('gameover-modal');
+  if (endgameBox) {
+    const box = endgameBox.querySelector('.modal-box');
+    if (box) {
+      box.style.borderColor = victory ? 'var(--accent)' : 'var(--danger)';
+    }
+  }
+  
+  showModal('gameover-modal');
+}
+
+// ============================================================
+// REWARD (Added missing function)
+// ============================================================
+function skipReward() {
+  hideModal('reward-modal');
+  showMap();
+}
+
+// Initialize on load
+window.addEventListener('DOMContentLoaded', () => {
+  console.log('CyberSlayer loaded successfully');
+  updateUI();
+});
+</script>
+</body>
+</html>
